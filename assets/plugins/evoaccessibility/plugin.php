@@ -1,31 +1,34 @@
 <?php
 /**
- * Evo Accessibility asset injector.
- * Runs on OnWebPagePrerender on public HTML documents only.
+ * Evo Accessibility asset injector, invoked by OnWebPagePrerender.
  */
-if (!isset($modx) || !isset($modx->documentOutput) || !is_string($modx->documentOutput)) {
+if (!isset($modx, $modx->documentOutput) || !is_string($modx->documentOutput)) {
     return;
 }
 
 $html = $modx->documentOutput;
-if (stripos($html, '</body>') === false || stripos($html, '<html') === false) {
+if (stripos($html, '<html') === false || stripos($html, '</body>') === false) {
     return;
 }
-// Prevent duplicate insertion.
 if (strpos($html, 'data-evo-accessibility="1"') !== false) {
     return;
 }
 
 $base = rtrim((string) $modx->getConfig('base_url'), '/');
 $assets = $base . '/assets/plugins/evoaccessibility';
-$stylesheet = '<link rel="stylesheet" href="' . htmlspecialchars($assets . '/css/bvi.min.css?v=1.0.0', ENT_QUOTES, 'UTF-8') . '" data-evo-accessibility="1">';
-$script = '<script src="' . htmlspecialchars($assets . '/js/bvi.min.js?v=1.0.0', ENT_QUOTES, 'UTF-8') . '"></script>';
-$init = '<script src="' . htmlspecialchars($assets . '/js/init.js?v=1.0.0', ENT_QUOTES, 'UTF-8') . '"></script>';
+$href = htmlspecialchars($assets . '/css/bvi.min.css?v=1.0.0', ENT_QUOTES, 'UTF-8');
+$cssTrigger = htmlspecialchars($assets . '/css/evo-accessibility.css?v=1.0.0', ENT_QUOTES, 'UTF-8');
+$src = htmlspecialchars($assets . '/js/bvi.min.js?v=1.0.0', ENT_QUOTES, 'UTF-8');
+$init = htmlspecialchars($assets . '/js/init.js?v=1.0.0', ENT_QUOTES, 'UTF-8');
+
+$head = '<link rel="stylesheet" href="' . $href . '" data-evo-accessibility="1">' . "\n"
+    . '<link rel="stylesheet" href="' . $cssTrigger . '">';
+$body = '<script src="' . $src . '"></script>' . "\n"
+    . '<script src="' . $init . '"></script>';
 
 if (stripos($html, '</head>') !== false) {
-    $html = preg_replace('~</head>~i', $stylesheet . '\n</head>', $html, 1);
+    $html = preg_replace('~</head>~i', $head . "\n</head>", $html, 1);
 } else {
-    $script = $stylesheet . "\n" . $script;
+    $body = $head . "\n" . $body;
 }
-$html = preg_replace('~</body>~i', $script . "\n" . $init . "\n</body>", $html, 1);
-$modx->documentOutput = $html;
+$modx->documentOutput = preg_replace('~</body>~i', $body . "\n</body>", $html, 1);
